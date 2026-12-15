@@ -35,7 +35,7 @@ ul{list-style:none;padding:0}
 .links a{color:var(--mute);transition:color .2s}
 .links a:hover{color:var(--ink)}
 .art{position:sticky;top:0;height:100vh;height:100dvh;padding:clamp(16px,2.4vw,28px);display:flex;flex-direction:column}
-.frame{flex:1;position:relative;border-radius:4px;overflow:hidden;background:#000}
+.frame{flex:1;position:relative;border-radius:4px;overflow:hidden;background:#0a0a0a}
 canvas{position:absolute;inset:0;margin:auto;image-rendering:pixelated;display:block;opacity:0;transition:opacity .8s}
 canvas.on{opacity:1}
 #c3{transition:none}
@@ -47,21 +47,25 @@ canvas.on{opacity:1}
  .frame{flex:none;aspect-ratio:4/5}
  main{gap:48px;padding-top:40px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.in{opacity:0;transition:opacity .5s ease}
+.in.shown{opacity:1}
+main{position:relative}#tx{position:absolute;left:0;top:0;right:auto;bottom:auto;margin:0;pointer-events:none;opacity:1;transition:none;image-rendering:auto}
+.cap{opacity:0;transition:opacity 1.2s ease 1.4s}.go .cap{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.in{opacity:1}.cap{opacity:1}}
 </style>
 </head>
 <body>
 <div class="page">
-<main>
- <div><h1>Reily Haag</h1><p>I build businesses where software meets the real world.</p></div>
+<main><canvas id="tx" aria-hidden="true"></canvas>
+ <div class="in"><h1>Reily Haag</h1><p>I build businesses where software meets the real world.</p></div>
  <ul class="work">
-  <li data-k="airbills" data-n="Airbills"><a href="https://airbills.co" target="_blank" rel="noopener"><span><b>Airbills</b><em>Utility billing for housing providers</em></span><small>Now</small></a></li>
-  <li data-k="sfr3" data-n="SFR3"><a href="https://www.sfr3.com/" target="_blank" rel="noopener"><span><b>SFR3</b><em>$2B SFR Fund</em></span><small>Senior Ops/Product Director</small></a></li>
-  <li data-k="lekko" data-n="Lekko"><a href="https://www.rippling.com/blog/building-a-founder-first-company" target="_blank" rel="noopener"><span><b>Lekko</b><em>Devtools, acquired by Rippling</em></span><small>First business hire</small></a></li>
-  <li data-k="spring" data-n="spring.art"><span class="r"><span><b>spring.art</b><em>Software for the art market</em></span><small>Founder</small></span></li>
-  <li data-k="stanford" data-n="Stanford"><span class="r"><span><b>Stanford</b></span><small>Alumnus</small></span></li>
+  <li class="in" data-k="airbills" data-n="Airbills"><a href="https://airbills.co" target="_blank" rel="noopener"><span><b>Airbills</b><em>Utility billing for housing providers</em></span><small>Now</small></a></li>
+  <li class="in" data-k="sfr3" data-n="SFR3"><a href="https://www.sfr3.com/" target="_blank" rel="noopener"><span><b>SFR3</b><em>$2B SFR Fund</em></span><small>Senior Ops/Product Director</small></a></li>
+  <li class="in" data-k="lekko" data-n="Lekko"><a href="https://www.rippling.com/blog/building-a-founder-first-company" target="_blank" rel="noopener"><span><b>Lekko</b><em>Devtools, acquired by Rippling</em></span><small>First business hire</small></a></li>
+  <li class="in" data-k="spring" data-n="spring.art"><span class="r"><span><b>spring.art</b><em>Software for the art market</em></span><small>Founder</small></span></li>
+  <li class="in" data-k="stanford" data-n="Stanford"><span class="r"><span><b>Stanford</b></span><small>Alumnus</small></span></li>
  </ul>
- <ul class="links">
+ <ul class="links in">
   <li><a href="/email">Email</a></li>
   <li><a href="https://www.linkedin.com/in/reily-haag/" target="_blank" rel="noopener">LinkedIn</a></li>
   <li><a href="https://x.com/HaagReily" target="_blank" rel="noopener">X</a></li>
@@ -127,7 +131,7 @@ function render(){if(!dem)return;
   V[k]=v;}
  const V0=V.slice(),img=g2.createImageData(w,h),D=img.data,sp=[[1,0],[2,0],[-1,1],[0,1],[1,1],[0,2]];
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i,o=V[k],nv=o>.5?1:0,er=(o-nv)/8;for(const [a,b] of sp){const x=i+a,y=j+b;if(x>=0&&x<w&&y<h)V[y*w+x]+=er;}const c=nv?237:10;D[k*4]=D[k*4+1]=D[k*4+2]=c;D[k*4+3]=255;}
- lake={w,h,img,V0};if(!showing){if(cur&&cur.width===w&&cur.height===h){g2.putImageData(img,0,0);cur=img;}else{cur=null;}}
+ lake={w,h,img,V0,k:Math.round(fr.width)+'x'+Math.round(fr.height)};if(!showing){if(cur&&cur.width===w&&cur.height===h){g2.putImageData(img,0,0);cur=img;}else{cur=null;}}
 }
 
 /* Pacific: the earlier WebGL scene (sun/moon over water, real LA sun height), read back as 1-bit pixels */
@@ -153,7 +157,7 @@ function pacFrame(w,h,ahead=0){if(!PG)PG=pacInit();if(!PG)return null;const {cv,
  const img=g2.createImageData(w,h),D=img.data,B=PG.buf,row=w*4;for(let y=0;y<h;y++)D.set(B.subarray((h-1-y)*row,(h-y)*row),y*row);return img;}
 function pacRender(){const fr=c2.parentNode.getBoundingClientRect();if(!fr.width)return;const dpr=window.devicePixelRatio||1,dev=Math.max(1,Math.round((fr.width<500?1.25:1.5)*dpr));const w=Math.max(2,Math.floor(fr.width*dpr/dev)),h=Math.max(2,Math.floor(fr.height*dpr/dev));c2.width=w;c2.height=h;c2.style.width=(w*dev/dpr)+'px';c2.style.height=(h*dev/dpr)+'px';
  const img=pacFrame(w,h);if(!img)return;const V0=new Float32Array(w*h);for(let k=0;k<w*h;k++)V0[k]=img.data[k*4]>128?1:0;
- lake={w,h,img,V0};if(!showing){if(cur&&cur.width===w&&cur.height===h){g2.putImageData(img,0,0);cur=img;}else{cur=null;}}}
+ lake={w,h,img,V0,k:Math.round(fr.width)+'x'+Math.round(fr.height)};if(!showing){if(cur&&cur.width===w&&cur.height===h){g2.putImageData(img,0,0);cur=img;}else{cur=null;}}}
 let lastP=0;function pacLoop(now){if(lake&&!showing&&!running&&cur===lake.img&&now-lastP>33){lastP=now;const img=pacFrame(lake.w,lake.h);if(img){lake.img=img;g2.putImageData(img,0,0);cur=img;}}requestAnimationFrame(pacLoop);}
 
 /* Logos: fetched from each company's site via /api/logo, redrawn as 1-bit dots on hover */
@@ -229,10 +233,38 @@ const work=document.querySelector('.work');
 work.querySelectorAll('li').forEach(li=>{li.addEventListener('pointerenter',()=>show(li));li.addEventListener('focusin',()=>show(li));});
 work.addEventListener('pointerleave',()=>show(null));work.addEventListener('focusout',e=>{if(!work.contains(e.relatedTarget))show(null);});
 addEventListener('scroll',()=>{if(showing&&matchMedia('(pointer:coarse)').matches)show(null);},{passive:true});
-const start=()=>{c2.classList.add('on');if(!cur&&lake)fly(reduce?lake.img:home(),reduce?null:scatter(Math.round(lake.w*lake.h*.12)));setTimeout(()=>['airbills','sfr3','lekko','spring','stanford'].forEach(loadLogo),1200);};
+let itok=0;function intro(done){const my=++itok;const {w,h}=lake,S=laSun(),sx=(S<0?.3:.64)*w,sy=(1-(S<0?.7+(-S)*.2:.4+S*.42))*h,K=new Float32Array(w*h),B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];let md=0;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const d=Math.hypot(i-sx,(j-sy)*1.25);if(d>md)md=d;K[j*w+i]=d;}
+ for(let k=0;k<w*h;k++){const i=k%w,j=(k/w)|0;K[k]=K[k]/md*.62+(B[(j&3)*4+(i&3)]+.5)/16*.38;}
+ running=true;const t0=performance.now(),D=1900*SLOW;
+ const st=now=>{if(my!==itok){return done();}let t=Math.min(1,(now-t0)/D);const e=1-Math.pow(1-t,3);const F=pacFrame(w,h);if(!F){running=false;return done();}
+  if(t<1){const fd=F.data;for(let k=0;k<w*h;k++)if(K[k]>e){fd[k*4]=fd[k*4+1]=fd[k*4+2]=10;}g2.putImageData(F,0,0);requestAnimationFrame(st);}
+  else{lake.img=F;cur=F;g2.putImageData(F,0,0);running=false;done();}};
+ requestAnimationFrame(st);}
+function textDots(){const M=document.querySelector('main'),cv=document.getElementById('tx'),els=[...M.querySelectorAll('.in')];
+ if(reduce){els.forEach(e=>e.classList.add('shown'));return;}
+ const mr=M.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),G=1;cv.width=Math.ceil(mr.width*dpr);cv.height=Math.ceil(mr.height*dpr);cv.style.width=mr.width+'px';cv.style.height=mr.height+'px';
+ const g=cv.getContext('2d'),ar=document.querySelector('.frame').getBoundingClientRect();let dx=ar.left+ar.width/2-(mr.left+mr.width/2),dy=ar.top+ar.height/2-(mr.top+mr.height/2);const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;
+ const P=[],groups=[];
+ els.forEach((el,gi)=>{const er=el.getBoundingClientRect(),W=Math.ceil(er.width)+4,H=Math.ceil(er.height)+4,o=document.createElement('canvas');o.width=W*dpr;o.height=H*dpr;const c=o.getContext('2d',{willReadFrequently:true});c.scale(dpr,dpr);
+  const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;const cols=[];
+  while(n=tw.nextNode()){const cs=getComputedStyle(n.parentElement),re=/\S+/g;let m;c.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;c.fillStyle=cs.color;c.textBaseline='alphabetic';
+   while(m=re.exec(n.data)){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const b=r.getBoundingClientRect();if(!b.width)continue;const fs=parseFloat(cs.fontSize);c.fillText(m[0],b.left-er.left+2,b.top-er.top+2+b.height/2+fs*.36);}}
+  const d=c.getImageData(0,0,o.width,o.height).data,st=G*dpr,grp={el,n:0,done:0,t0:.12*gi};groups.push(grp);
+  for(let y=0;y<o.height;y+=st)for(let x=0;x<o.width;x+=st){let a=0,ri=0;for(let yy=y;yy<Math.min(o.height,y+st);yy++)for(let xx=x;xx<Math.min(o.width,x+st);xx++){const k=(yy*o.width+xx)*4;if(d[k+3]>a){a=d[k+3];ri=k;}}
+   if(a>90){const tx=er.left-mr.left-2+x/dpr,ty=er.top-mr.top-2+y/dpr,r=80+Math.random()*340,q=(Math.random()-.5)*260;P.push({g:grp,tx,ty,sx:tx+dx*r-dy*q,sy:ty+dy*r+dx*q,c:'rgb('+d[ri]+','+d[ri+1]+','+d[ri+2]+')',dl:grp.t0+Math.random()*.28});grp.n++;}}});
+ const byC={};P.forEach(p=>(byC[p.c]=byC[p.c]||[]).push(p));const D=1500*SLOW,FL=.62,FADE=.38,t0=performance.now();
+ const f=now=>{const t=(now-t0)/D;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,mr.width,mr.height);let live=0;
+  for(const gr of groups)if(!gr.shown&&t>=gr.t0+.28+FL){gr.shown=t;gr.el.classList.add('shown');}
+  for(const c in byC){g.fillStyle=c;for(const p of byC[c]){let u=(t-p.dl)/FL;if(u<=0){live++;continue;}u=Math.min(1,u);const e=1-Math.pow(1-u,3),x=p.sx+(p.tx-p.sx)*e,y=p.sy+(p.ty-p.sy)*e;
+   let a=Math.min(1,u*2.5);if(p.g.shown)a*=Math.max(0,1-(t-p.g.shown)/FADE);if(a<=0)continue;live++;g.globalAlpha=a;g.fillRect(x,y,1.15,1.15);}}
+  g.globalAlpha=1;if(live)requestAnimationFrame(f);else{g.clearRect(0,0,mr.width,mr.height);cv.width=cv.height=0;}};
+ requestAnimationFrame(f);}
+const start=()=>{c2.classList.add('on');const go=()=>document.body.classList.add('go'),pre=()=>setTimeout(()=>['airbills','sfr3','lekko','spring','stanford'].forEach(loadLogo),300);
+ if(!cur&&lake){if(reduce||ART!=='pacific'){fly(lake.img);go();pre();textDots();}else{intro(pre);Promise.race([document.fonts?document.fonts.ready:0,new Promise(r=>setTimeout(r,700))]).then(()=>{go();textDots();});}}};
 const redraw=()=>ART==='pacific'?pacRender():render();
 if(ART==='pacific'){requestAnimationFrame(()=>{pacRender();start();if(!reduce)requestAnimationFrame(pacLoop);});}else loadDEM().then(()=>{render();start();}).catch(()=>{});
-let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{cancelAnimationFrame(anim);hideClean();running=false;logoNow=null;flyP=null;for(const k in cache)delete cache[k];cur=null;redraw();if(lake){g2.putImageData(lake.img,0,0);cur=lake.img;}showing=null;ttl.textContent=HOME;},120);}).observe(c2.parentNode);
+let rt,rsz='';const szk=()=>{const r=c2.parentNode.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height);};new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{const k=szk();if(lake&&k===lake.k)return;itok++;cancelAnimationFrame(anim);hideClean();running=false;logoNow=null;flyP=null;for(const k in cache)delete cache[k];cur=null;redraw();if(lake){g2.putImageData(lake.img,0,0);cur=lake.img;}showing=null;ttl.textContent=HOME;},120);}).observe(c2.parentNode);
 setInterval(()=>{if(ART!=='pacific')render();upd();},180000);
 }
 }
