@@ -82,7 +82,7 @@ main{position:relative}#tx{position:absolute;left:0;top:0;right:auto;bottom:auto
 <script>
 {
 const $=id=>document.getElementById(id);
-const q=new URLSearchParams(location.search),SLOW=Math.min(20,Math.max(1,+q.get('slow')||1)),force=q.has('h')?+q.get('h'):null,ART=q.get('art')==='cecret'?'cecret':'pacific',HOME=ART==='pacific'?'':'Cecret Lake, Alta';
+const q=new URLSearchParams(location.search),SLOW=Math.min(20,Math.max(1,+q.get('slow')||1)),force=q.has('h')?+q.get('h'):null;let ART=q.get('art')==='cecret'?'cecret':'pacific';const HOME=ART==='pacific'?'':'Cecret Lake, Alta';
 function nowDate(){if(force==null)return new Date();const d=new Date();const ymd=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(d);const [Y,Mo,D]=ymd.split('-').map(Number);return new Date(Date.UTC(Y,Mo-1,D,0,0)+ (force+8)*3600e3);}
 function solar(date,lat,lon){const rad=Math.PI/180,d=date.getTime()/864e5-10957.5;const g=(357.529+.98560028*d)*rad,q=280.459+.98564736*d;const L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*rad,e=(23.439-3.6e-7*d)*rad;
  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L));const gmst=(18.697374558+24.06570982441908*d)%24;const H=((gmst*15+lon)*rad-ra);const la=lat*rad;
@@ -262,9 +262,13 @@ function textDots(){const M=document.querySelector('main'),cv=document.getElemen
    const lv=u<.7?0:(u-.7)/.3,ls=lv*lv*(3-2*lv);let a=Math.min(1,u*2.5)*(Math.max(p.al,.55)*(1-ls)+p.al*ls);if(p.g.shown)a*=1-p.g.k;if(a<=.002){if(!p.g.fin)live++;continue;}live++;g.globalAlpha=a;g.fillRect(x,y,G,G);}}
   g.globalAlpha=1;if(live)requestAnimationFrame(f);else{g.clearRect(0,0,mr.width,mr.height);cv.width=cv.height=0;}};
  requestAnimationFrame(f);}
-const start=()=>{c2.classList.add('on');const go=()=>document.body.classList.add('go'),pre=()=>setTimeout(()=>['airbills','sfr3','lekko','spring','stanford'].forEach(loadLogo),300);
- if(!cur&&lake){if(reduce||ART!=='pacific'){fly(lake.img);go();pre();textDots();}else{intro(pre);Promise.race([document.fonts?document.fonts.ready:0,new Promise(r=>setTimeout(r,700))]).then(()=>{go();textDots();});}}};
+const showAll=()=>{document.body.classList.add('go');document.querySelectorAll('main .in').forEach(e=>e.classList.add('shown'));};let txt=0;
+const startText=()=>{if(txt)return;txt=1;document.body.classList.add('go');try{textDots();}catch(e){showAll();}};
+Promise.race([document.fonts?document.fonts.ready:0,new Promise(r=>setTimeout(r,700))]).then(startText,startText);setTimeout(startText,1500);setTimeout(showAll,4500);
+const start=()=>{c2.classList.add('on');const pre=()=>setTimeout(()=>['airbills','sfr3','lekko','spring','stanford'].forEach(loadLogo),300);
+ if(!cur&&lake){if(reduce||ART!=='pacific'){fly(lake.img);pre();}else{intro(pre);}}};
 const redraw=()=>ART==='pacific'?pacRender():render();
+if(ART==='pacific'){try{PG=pacInit();}catch(e){PG=null;}if(!PG)ART='cecret';}
 if(ART==='pacific'){requestAnimationFrame(()=>{pacRender();start();if(!reduce)requestAnimationFrame(pacLoop);});}else loadDEM().then(()=>{render();start();}).catch(()=>{});
 let rt,rsz='';const szk=()=>{const r=c2.parentNode.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height);};new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{const k=szk();if(lake&&k===lake.k)return;itok++;cancelAnimationFrame(anim);hideClean();running=false;logoNow=null;flyP=null;for(const k in cache)delete cache[k];cur=null;redraw();if(lake){g2.putImageData(lake.img,0,0);cur=lake.img;}showing=null;ttl.textContent=HOME;},120);}).observe(c2.parentNode);
 setInterval(()=>{if(ART!=='pacific')render();upd();},180000);
