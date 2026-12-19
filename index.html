@@ -9,7 +9,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500&display=swap"></noscript>
 <style>
 :root{--bg:#0a0a0a;--ink:#ededed;--mute:#7c7c7c;--dim:#454545;--line:#1c1c1c;color-scheme:dark}
 *{box-sizing:border-box;margin:0;min-width:0}
@@ -150,11 +151,11 @@ let PG=null,SOFT=false;
 const MASK_FULL={cx:0,cy:0,md:1,e:1e9,w:0},MASK_NONE={cx:0,cy:0,md:1,e:-1,w:0};let gmask=MASK_NONE;
 function pacInit(){const cv=document.createElement('canvas'),gl=cv.getContext('webgl',{antialias:false,alpha:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});if(!gl)return null;
  const sh=(t,src)=>{const x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);return x;};
- const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,PFS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return null;gl.useProgram(pr);
+ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,PFS));gl.linkProgram(pr);const par=gl.getExtension('KHR_parallel_shader_compile');gl.useProgram(pr);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
  try{const ext=gl.getExtension('WEBGL_debug_renderer_info');const r=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';SOFT=/swiftshader|llvmpipe|software|basic render/i.test(r||'');}catch(e){}
  cv.id='cg';cv.setAttribute('aria-hidden','true');cv.className='on';c2.parentNode.insertBefore(cv,c2);
- const U=n=>gl.getUniformLocation(pr,n);return {cv,gl,R:U('R'),T:U('T'),S:U('S'),C:U('C'),MD:U('MD'),E:U('E'),W:U('W'),buf:null,t0:performance.now(),w:0,h:0};}
+ const U=n=>gl.getUniformLocation(pr,n);const P={cv,gl,pr,par,ok:null,buf:null,t0:performance.now(),w:0,h:0};P.ready=()=>{if(P.ok!==null)return P.ok;if(par&&!gl.getProgramParameter(pr,par.COMPLETION_STATUS_KHR))return false;P.ok=!!gl.getProgramParameter(pr,gl.LINK_STATUS);if(P.ok)Object.assign(P,{R:U('R'),T:U('T'),S:U('S'),C:U('C'),MD:U('MD'),E:U('E'),W:U('W')});return P.ok;};return P;}
 function laH(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit',hour12:false}).formatToParts(new Date());return force??(+p.find(x=>x.type==='hour').value%24+(+p.find(x=>x.type==='minute').value)/60);}
 function laSun(){const h=laH(),RI=6.9,SE=17;if(h>=RI&&h<=SE)return Math.sin(Math.PI*(h-RI)/(SE-RI));const n=h>SE?h-SE:h+24-SE;return -Math.sin(Math.PI*n/(24-(SE-RI)));}
 function gdraw(ahead,m){const {gl}=PG,w=PG.w,h=PG.h;gl.uniform2f(PG.R,w,h);gl.uniform1f(PG.T,(performance.now()+ahead-PG.t0)/1000);gl.uniform1f(PG.S,laSun());gl.uniform2f(PG.C,m.cx,h-m.cy);gl.uniform1f(PG.MD,m.md);gl.uniform1f(PG.E,m.e);gl.uniform1f(PG.W,m.w);gl.drawArrays(gl.TRIANGLES,0,3);}
@@ -165,13 +166,13 @@ function cellSize(fr){const dpr=window.devicePixelRatio||1;let dev=Math.max(1,Ma
 function sizeCanvas(cv,w,h,dev,dpr){cv.width=w;cv.height=h;cv.style.width=(w*dev/dpr)+'px';cv.style.height=(h*dev/dpr)+'px';}
 function pacRender(){const fr=c2.parentNode.getBoundingClientRect();if(!fr.width)return;const {dpr,dev}=cellSize(fr);const w=Math.max(2,Math.floor(fr.width*dpr/dev)),h=Math.max(2,Math.floor(fr.height*dpr/dev));
  sizeCanvas(c2,w,h,dev,dpr);sizeCanvas(PG.cv,w,h,dev,dpr);PG.w=w;PG.h=h;PG.gl.viewport(0,0,w,h);ORD=null;
- const img=pacFrame(w,h);if(!img)return;const V0=new Float32Array(w*h);for(let k=0;k<w*h;k++)V0[k]=img.data[k*4]>128?1:0;
- lake={w,h,img,V0,k:Math.round(fr.width)+'x'+Math.round(fr.height)};g2.clearRect(0,0,w,h);}
+ lake={w,h,img:g2.createImageData(w,h),V0:new Float32Array(w*h),k:Math.round(fr.width)+'x'+Math.round(fr.height),fresh:false};g2.clearRect(0,0,w,h);}
+function freshWater(){if(!lake||lake.fresh||!PG)return;const img=pacFrame(lake.w,lake.h);if(!img)return;const V0=lake.V0;for(let k=0;k<lake.w*lake.h;k++)V0[k]=img.data[k*4]>128?1:0;if(cur===lake.img)cur=img;lake.img=img;lake.fresh=true;}
 let lastP=0,gap=16,lastF=0,introS=null,artVis=true,drawnM=null;
 function pacLoop(now){requestAnimationFrame(pacLoop);if(!PG||!lake||document.hidden||!artVis)return;const dt=now-(lastF||now);lastF=now;gap=gap*.95+Math.min(dt,200)*.05;
  if(introS){const t=Math.min(1,(now-introS.t0)/introS.D),e=1-Math.pow(1-t,3);gmask={cx:introS.cx,cy:introS.cy,md:introS.md,e:t>=1?1e9:e,w:.38};gdraw(0,gmask);if(t>=1){const d=introS.done;introS=null;gmask=MASK_FULL;d();}return;}
  if(gmask!==MASK_FULL){if(gmask!==drawnM||(running&&gmask!==MASK_NONE)){gdraw(0,gmask);drawnM=gmask;}return;}drawnM=null;
- if(gmask===MASK_FULL&&!running){const iv=SOFT?66:gap>24?50:0;if(now-lastP>=iv){lastP=now;gdraw(0,MASK_FULL);}}}
+ if(gmask===MASK_FULL&&!running){if(reduce&&lastP)return;const iv=SOFT?66:gap>24?50:0;if(now-lastP>=iv){lastP=now;gdraw(0,MASK_FULL);}}}
 try{new IntersectionObserver(es=>{for(const e of es)artVis=e.isIntersecting;}).observe(c2.parentNode);}catch(e){}
 /* Logos: fetched from each company's site via /api/logo, redrawn as 1-bit dots on hover */
 const logos={},sp6=[[1,0],[2,0],[-1,1],[0,1],[1,1],[0,2]];
@@ -264,7 +265,7 @@ let itok=0;function intro(done){const {w,h}=lake,S=laSun(),cx=(S<0?.3:.64)*w,cy=
 function prep(){const ks=['airbills','sfr3','lekko','spring','stanford'];let i=0;const idle=window.requestIdleCallback||(f=>setTimeout(()=>f({timeRemaining:()=>8}),60));
  const nx=()=>{if(i>=ks.length)return;const k=ks[i++];let mk,L;const steps=[()=>{mk=mark(k,arguments_im);},()=>{if(mk)L=logoImage(k,mk);},()=>{if(L)pts(L);},()=>{if(L)edgesOf(L,k,mk);}];let arguments_im;
   loadLogo(k).then(im=>{if(!im||!lake)return idle(nx);arguments_im=im;let j=0;const run=()=>{if(j>=steps.length||!lake)return idle(nx);try{steps[j++]();}catch(e){j=steps.length;}idle(run);};idle(run);});};
- idle(()=>{try{if(lake&&(!ORD||ORD.w!==lake.w))buildOrd();}catch(e){}nx();});}
+ idle(()=>{try{freshWater();}catch(e){}idle(()=>{try{if(lake&&(!ORD||ORD.w!==lake.w))buildOrd();}catch(e){}nx();});});}
 function textDots(){const M=document.querySelector('main'),cv=document.getElementById('tx'),els=[...M.querySelectorAll('.in')];
  if(reduce){els.forEach(e=>e.classList.add('shown'));return;}
  const mr=M.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),G=1;cv.width=Math.ceil(mr.width*dpr);cv.height=Math.ceil(mr.height*dpr);cv.style.width=mr.width+'px';cv.style.height=mr.height+'px';
@@ -292,8 +293,7 @@ Promise.race([document.fonts?document.fonts.ready:0,new Promise(r=>setTimeout(r,
 const start=()=>{c2.classList.add('on');const pre=()=>setTimeout(prep,200);
  if(!cur&&lake){if(reduce||ART!=='pacific'){fly(lake.img);pre();}else{intro(pre);}}};
 const redraw=()=>ART==='pacific'?pacRender():render();
-if(ART==='pacific'){try{PG=pacInit();}catch(e){PG=null;}if(!PG)ART='cecret';}
-if(ART==='pacific'){requestAnimationFrame(()=>{pacRender();start();if(!reduce)requestAnimationFrame(pacLoop);});}else loadDEM().then(()=>{render();start();}).catch(()=>{});
+const initArt=()=>{if(ART==='pacific'){try{PG=pacInit();}catch(e){PG=null;}if(!PG)ART='cecret';} if(ART==='pacific'){const boot=()=>{let r;try{r=PG.ready();}catch(e){r=false;PG.ok=false;}if(r===false&&PG.ok===false){PG=null;ART='cecret';loadDEM().then(()=>{render();start();}).catch(()=>{});return;}if(!r)return requestAnimationFrame(boot);pacRender();start();requestAnimationFrame(pacLoop);};requestAnimationFrame(boot);}else loadDEM().then(()=>{render();start();}).catch(()=>{});};requestAnimationFrame(()=>setTimeout(initArt,0));
 let rt;const szk=()=>{const r=c2.parentNode.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height);};new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{const k=szk();if(lake&&k===lake.k)return;const intr=introS;introS=null;cancelAnimationFrame(anim);hideClean();running=false;logoNow=null;flyP=null;for(const k in cache)delete cache[k];cur=null;redraw();if(lake){if(ART==='pacific'&&PG){g2.clearRect(0,0,lake.w,lake.h);gmask=MASK_FULL;}else g2.putImageData(lake.img,0,0);cur=lake.img;}if(intr)intr.done();showing=null;ttl.textContent=HOME;},120);}).observe(c2.parentNode);
 setInterval(()=>{if(ART!=='pacific')render();upd();},180000);
 }
